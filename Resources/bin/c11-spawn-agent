@@ -22,7 +22,7 @@ Usage:
   c11-spawn-agent --workspace <name> --window <name>
                   (--prompt-file <path> | --prompt <text>)
                   [--cwd <path>]    # default: $HOME
-                  [--model <id>]    # default: claude-opus-4-7
+                  [--model <id>]    # default: claude-opus-4-8
                   [--socket <name>] # tmux -L value; default: agents
                   [--help]
 
@@ -54,7 +54,7 @@ PROMPT_FILE=""
 PROMPT_TEXT=""
 PROMPT_TEXT_SET=0
 CWD="${HOME}"
-MODEL="claude-opus-4-7"
+MODEL="claude-opus-4-8"
 SOCKET="agents"
 
 while [ "$#" -gt 0 ]; do
