@@ -147,7 +147,7 @@ jobs:
           github_token: ${{ github.token }}
           prompt: "Read scripts/drawbridge/prompts/judge.md and follow it exactly."
           claude_args: >-
-            --model claude-sonnet-4-6
+            --model claude-sonnet-5
             --allowedTools "Read,Grep,Glob,Write"
             --disallowedTools "Bash,WebFetch,WebSearch,Task"
 
