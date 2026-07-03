@@ -14,7 +14,7 @@ env:
 
 jobs:
   build-sign-notarize:
-    runs-on: macos-15-xlarge
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout

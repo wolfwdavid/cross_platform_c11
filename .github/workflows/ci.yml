@@ -91,7 +91,7 @@ jobs:
     # tests as they land. Heavy regression suites (typing-lag, UI resolution)
     # can be reinstated in nightly.yml if needed.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15-xlarge
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout

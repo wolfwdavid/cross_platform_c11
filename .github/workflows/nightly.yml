@@ -102,7 +102,7 @@ jobs:
   build-sign-notarize-nightly:
     needs: decide
     if: needs.decide.outputs.should_build == 'true'
-    runs-on: macos-15-xlarge
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Checkout build ref
