@@ -313,7 +313,7 @@ jobs:
           prepare_variant \
             "$APP_DIR" \
             "com.stage11.c11.nightly" \
-            "https://github.com/Stage-11-Agentics/c11/releases/download/nightly/appcast.xml"
+            "https://github.com/${{ github.repository }}/releases/download/nightly/appcast.xml"
 
           echo "Nightly app name: c11 NIGHTLY"
           echo "Nightly bundle ID: com.stage11.c11.nightly"
@@ -329,7 +329,7 @@ jobs:
           ./scripts/build_remote_daemon_release_assets.sh \
             --version "$NIGHTLY_REMOTE_DAEMON_VERSION" \
             --release-tag "nightly" \
-            --repo "Stage-11-Agentics/c11" \
+            --repo "${{ github.repository }}" \
             --output-dir "remote-daemon-assets"
           MANIFEST_JSON="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1], encoding="utf-8")), separators=(",",":")))' remote-daemon-assets/c11d-remote-manifest.json)"
           APP_PLIST="build-universal/Build/Products/Release/c11 NIGHTLY.app/Contents/Info.plist"
@@ -476,8 +476,8 @@ jobs:
         if: needs.decide.outputs.should_publish != 'true' || (steps.current_head_prebuild.outputs.still_current == 'true' && steps.current_head_postbuild.outputs.still_current == 'true')
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-          DOWNLOAD_URL_PREFIX: https://github.com/Stage-11-Agentics/c11/releases/download/nightly/
-          RELEASE_NOTES_URL: https://github.com/Stage-11-Agentics/c11/releases/tag/nightly
+          DOWNLOAD_URL_PREFIX: https://github.com/${{ github.repository }}/releases/download/nightly/
+          RELEASE_NOTES_URL: https://github.com/${{ github.repository }}/releases/tag/nightly
         run: |
           if [ -z "$SPARKLE_PRIVATE_KEY" ]; then
             echo "Missing SPARKLE_PRIVATE_KEY secret" >&2
@@ -530,7 +530,7 @@ jobs:
             - feed `appcast.xml`
             - compatibility feed `appcast-universal.xml` for older universal nightlies
 
-            [Download c11-nightly-macos.dmg](https://github.com/Stage-11-Agentics/c11/releases/download/nightly/c11-nightly-macos.dmg)
+            [Download c11-nightly-macos.dmg](https://github.com/${{ github.repository }}/releases/download/nightly/c11-nightly-macos.dmg)
           files: |
             c11-nightly-macos-${{ github.run_id }}*.dmg
             c11-nightly-macos.dmg
