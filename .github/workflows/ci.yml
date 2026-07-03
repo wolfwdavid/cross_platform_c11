@@ -1,20 +1,15 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'notes/**'
-      - 'Resources/Localizable.xcstrings'
+  # PR-only on this fork: macOS runners burn 10x free minutes, so pushes
+  # to main (which land via reviewed PRs anyway) don't re-run the suite.
   pull_request:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
       - 'notes/**'
       - 'Resources/Localizable.xcstrings'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
