@@ -40,6 +40,9 @@ public:
     void findText(const QString &text, bool forward = true);
     void clearFind();
 
+    // Markdown → HTML body fragment (no page wrapper). Public for tests.
+    static QString markdownToHtml(const QString &markdown);
+
 signals:
     void contentChanged();
 
@@ -47,7 +50,6 @@ private:
     void render();
     void loadFile();
     void onFileChanged(const QString &path);
-    static QString markdownToHtml(const QString &markdown);
     static QString htmlTemplate(const QString &bodyHtml);
 
     QUuid m_workspaceId;

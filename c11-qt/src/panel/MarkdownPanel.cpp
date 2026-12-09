@@ -8,6 +8,7 @@
 #include <QTextStream>
 #include <QDebug>
 #include <QRegularExpression>
+#include <QTextDocument>
 
 namespace c11 {
 
@@ -104,7 +105,11 @@ void MarkdownPanel::onFileChanged(const QString &path)
 void MarkdownPanel::render()
 {
     QString html = htmlTemplate(markdownToHtml(m_content));
-    m_webView->setHtml(html, QUrl("about:markdown"));
+    // Base the page on the file's folder so relative images and links resolve.
+    const QUrl base = m_filePath.isEmpty()
+        ? QUrl("about:markdown")
+        : QUrl::fromLocalFile(QFileInfo(m_filePath).absolutePath() + "/");
+    m_webView->setHtml(html, base);
 }
 
 void MarkdownPanel::findText(const QString &text, bool forward)
@@ -125,79 +130,29 @@ void MarkdownPanel::clearFind()
 
 QString MarkdownPanel::markdownToHtml(const QString &markdown)
 {
-    // Simple markdown-to-HTML conversion for common elements.
-    // For production, marked.js runs in the WebEngine; this is the fallback.
-    QString html;
-    QStringList lines = markdown.split('\n');
-    bool inCodeBlock = false;
-    bool inList = false;
+    // Qt's GitHub-flavoured markdown parser: links, tables, images, ordered and
+    // task lists, and inline HTML. The result goes back out through Qt's rich
+    // text model, which has no notion of <script> or event handlers, so active
+    // content in an untrusted document is dropped rather than rendered.
+    // Qt appends an HTML block to the block before it, so HTML right after a
+    // heading (the usual README banner) came out heading-sized. A zero-width
+    // paragraph in between gives it a normal block to land in.
+    static const QRegularExpression headingThenHtml(
+        QStringLiteral("^(#{1,6} [^\\n]*\\n)\\s*\\n(?=<)"),
+        QRegularExpression::MultilineOption);
+    QString source = markdown;
+    source.replace(headingThenHtml, QStringLiteral("\\1\n\u200B\n\n"));
 
-    for (const auto &line : lines) {
-        QString trimmed = line.trimmed();
+    QTextDocument doc;
+    doc.setMarkdown(source);
+    const QString html = doc.toHtml();
 
-        if (trimmed.startsWith("```")) {
-            if (inCodeBlock) {
-                html += "</code></pre>\n";
-                inCodeBlock = false;
-            } else {
-                if (inList) { html += "</ul>\n"; inList = false; }
-                html += "<pre><code>";
-                inCodeBlock = true;
-            }
-            continue;
-        }
-
-        if (inCodeBlock) {
-            html += line.toHtmlEscaped() + "\n";
-            continue;
-        }
-
-        if (trimmed.isEmpty()) {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            html += "<br>\n";
-            continue;
-        }
-
-        // Headers
-        if (trimmed.startsWith("### ")) {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            html += "<h3>" + trimmed.mid(4).toHtmlEscaped() + "</h3>\n";
-        } else if (trimmed.startsWith("## ")) {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            html += "<h2>" + trimmed.mid(3).toHtmlEscaped() + "</h2>\n";
-        } else if (trimmed.startsWith("# ")) {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            html += "<h1>" + trimmed.mid(2).toHtmlEscaped() + "</h1>\n";
-        }
-        // List items
-        else if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
-            if (!inList) { html += "<ul>\n"; inList = true; }
-            html += "<li>" + trimmed.mid(2).toHtmlEscaped() + "</li>\n";
-        }
-        // Horizontal rule
-        else if (trimmed == "---" || trimmed == "***") {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            html += "<hr>\n";
-        }
-        // Paragraph
-        else {
-            if (inList) { html += "</ul>\n"; inList = false; }
-            // Inline formatting
-            QString formatted = trimmed.toHtmlEscaped();
-            // Bold: **text**
-            formatted.replace(QRegularExpression("\\*\\*(.+?)\\*\\*"), "<strong>\\1</strong>");
-            // Italic: *text*
-            formatted.replace(QRegularExpression("\\*(.+?)\\*"), "<em>\\1</em>");
-            // Code: `text`
-            formatted.replace(QRegularExpression("`(.+?)`"), "<code>\\1</code>");
-            html += "<p>" + formatted + "</p>\n";
-        }
-    }
-
-    if (inCodeBlock) html += "</code></pre>\n";
-    if (inList) html += "</ul>\n";
-
-    return html;
+    // Keep only the body; htmlTemplate() supplies the page and the styling.
+    static const QRegularExpression bodyRe(
+        QStringLiteral("<body[^>]*>(.*)</body>"),
+        QRegularExpression::DotMatchesEverythingOption);
+    const auto m = bodyRe.match(html);
+    return m.hasMatch() ? m.captured(1) : html;
 }
 
 QString MarkdownPanel::htmlTemplate(const QString &bodyHtml)
@@ -230,6 +185,11 @@ QString MarkdownPanel::htmlTemplate(const QString &bodyHtml)
   ul, ol { padding-left: 24px; }
   li { margin: 4px 0; }
   strong { color: #ffffff; }
+  /* Qt writes link colour inline; override it for the dark page. */
+  a span { color: #58a6ff !important; }
+  img { max-width: 100%; }
+  table { border-collapse: collapse; }
+  td, th { border: 1px solid #444; padding: 4px 10px; }
   @media (prefers-color-scheme: light) {
     body { color: #24292e; background: #ffffff; }
     h1, h2, h3, strong { color: #000000; }
@@ -238,6 +198,8 @@ QString MarkdownPanel::htmlTemplate(const QString &bodyHtml)
     code { background: #f0f0f0; }
     pre { background: #f6f8fa; }
     a { color: #0366d6; }
+    a span { color: #0366d6 !important; }
+    td, th { border-color: #ddd; }
     hr { border-top-color: #ddd; }
   }
 </style>

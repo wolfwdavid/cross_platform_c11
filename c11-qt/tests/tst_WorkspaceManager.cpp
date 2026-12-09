@@ -3,6 +3,7 @@
 #include <algorithm>
 #include "workspace/WorkspaceManager.h"
 #include "ghostty/GhosttyRuntime.h"
+#include "panel/MarkdownPanel.h"
 
 using namespace c11;
 
@@ -17,6 +18,34 @@ private slots:
     {
         m_runtime = new GhosttyRuntime(this);
         // Stub mode — no Ghostty init needed for model tests
+    }
+
+    // Markdown renders real structure, and active content never reaches the page.
+    void markdownRendersLinksAndDropsScripts()
+    {
+        const QString html = MarkdownPanel::markdownToHtml(
+            "# Title\n\n[site](https://example.com)\n\n"
+            "<p align=\"center\">centered</p>\n\n"
+            "<script>alert(1)</script>\n\n"
+            "<img src=\"x.png\" onerror=\"alert(2)\">\n\n"
+            "| a | b |\n|---|---|\n| 1 | 2 |\n");
+        QVERIFY(html.contains("href=\"https://example.com\""));
+        QVERIFY(html.contains("<table"));
+        QVERIFY(html.contains("centered"));
+        QVERIFY(!html.contains("&lt;p align"));          // inline HTML is not shown as text
+        QVERIFY(!html.contains("<script", Qt::CaseInsensitive));
+        QVERIFY(!html.contains("onerror", Qt::CaseInsensitive));
+        QVERIFY(!html.contains("<body"));
+    }
+
+    // An HTML banner right after a heading must not be swallowed by the heading.
+    void markdownHtmlAfterHeadingIsNotHeading()
+    {
+        const QString html = MarkdownPanel::markdownToHtml(
+            "# Title\n\n<p align=\"center\"><b>banner</b></p>\n\nbody\n");
+        const int headingEnd = html.indexOf("</h1>");
+        QVERIFY(headingEnd >= 0);
+        QVERIFY(html.indexOf("banner") > headingEnd);
     }
 
     void testAddWorkspace()
