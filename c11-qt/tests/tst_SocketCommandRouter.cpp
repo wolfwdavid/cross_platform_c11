@@ -268,6 +268,25 @@ private slots:
             identifyLine(QUuid::createUuid().toString(QUuid::WithoutBraces))));
         QVERIFY(!result.value("has_caller").toBool());
     }
+
+    // A missing file must not create a pane.
+    void markdownOpenMissingFileErrors()
+    {
+        WorkspaceManager mgr(*m_runtime);
+        auto *ws = mgr.addWorkspace("WS");
+        const int before = ws->panelCount();
+
+        SocketCommandRouter router(mgr);
+        QJsonObject req;
+        req["id"] = 1;
+        req["method"] = "markdown.open";
+        req["params"] = QJsonObject{{"path", "Z:/no/such/file.md"}};
+        auto result = resultOf(router.processLine(
+            QString::fromUtf8(QJsonDocument(req).toJson(QJsonDocument::Compact))));
+
+        QCOMPARE(result.value("error").toString(), QString("not_found"));
+        QCOMPARE(ws->panelCount(), before);
+    }
 };
 
 QTEST_MAIN(TestSocketCommandRouter)

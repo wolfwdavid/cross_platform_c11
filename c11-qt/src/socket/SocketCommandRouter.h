@@ -69,6 +69,7 @@ private:
     QJsonValue v2SurfaceReadScreen(const QJsonObject &params);
     QJsonValue v2PaneList(const QJsonObject &params);
     QJsonValue v2BrowserOpen(const QJsonObject &params);
+    QJsonValue v2MarkdownOpen(const QJsonObject &params);
 
     // Theme V2 commands
     QJsonValue v2ThemeList(const QJsonObject &params);

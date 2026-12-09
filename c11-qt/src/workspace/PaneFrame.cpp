@@ -8,6 +8,11 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QToolButton>
+#include <QMenu>
+#include <QApplication>
+#include <QPainter>
+#include <QPixmap>
+#include <QIcon>
 #include <QPushButton>
 #include <QMouseEvent>
 #include <QFileDialog>
@@ -25,16 +30,73 @@ QColor accentColor()
 
 constexpr const char *kMutedColor = "#888888";
 
-// A compact, flat toolbar button with a glyph + tooltip.
-QToolButton *makeToolButton(const QString &glyph, const QString &tip, QWidget *parent)
+enum class Glyph { Terminal, Globe, Doc, SplitRight, SplitDown, Plus, Close };
+
+// Line icons drawn in code: no asset files, crisp at any display scale, and
+// they take the theme's text colour (emoji glyphs were coloured and uneven).
+QIcon paintIcon(Glyph g)
+{
+    const qreal dpr = qApp->devicePixelRatio();
+    QPixmap pm(QSize(16, 16) * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(QPen(qApp->palette().color(QPalette::WindowText), 1.3,
+                  Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    const QRectF box(2.5, 3.5, 11, 9);
+    switch (g) {
+    case Glyph::Terminal:
+        p.drawPolyline(QPolygonF{{3, 4.5}, {7, 8}, {3, 11.5}});
+        p.drawLine(QPointF(8.5, 12), QPointF(13, 12));
+        break;
+    case Glyph::Globe:
+        p.drawEllipse(QPointF(8, 8), 5.5, 5.5);
+        p.drawEllipse(QPointF(8, 8), 2.3, 5.5);
+        p.drawLine(QPointF(2.5, 8), QPointF(13.5, 8));
+        break;
+    case Glyph::Doc:
+        p.drawPolygon(QPolygonF{{4, 2.5}, {9.5, 2.5}, {12, 5}, {12, 13.5}, {4, 13.5}});
+        p.drawLine(QPointF(6, 8), QPointF(10, 8));
+        p.drawLine(QPointF(6, 10.5), QPointF(10, 10.5));
+        break;
+    case Glyph::SplitRight:
+        p.drawRoundedRect(box, 1.5, 1.5);
+        p.drawLine(QPointF(8, 3.5), QPointF(8, 12.5));
+        break;
+    case Glyph::SplitDown:
+        p.drawRoundedRect(box, 1.5, 1.5);
+        p.drawLine(QPointF(2.5, 8), QPointF(13.5, 8));
+        break;
+    case Glyph::Plus:
+        p.drawLine(QPointF(8, 3.5), QPointF(8, 12.5));
+        p.drawLine(QPointF(3.5, 8), QPointF(12.5, 8));
+        break;
+    case Glyph::Close:
+        p.drawLine(QPointF(4.5, 4.5), QPointF(11.5, 11.5));
+        p.drawLine(QPointF(11.5, 4.5), QPointF(4.5, 11.5));
+        break;
+    }
+    return QIcon(pm);
+}
+
+// A compact, flat toolbar button with a tooltip.
+QToolButton *makeToolButton(const QString &tip, QWidget *parent)
 {
     auto *b = new QToolButton(parent);
-    b->setText(glyph);
     b->setToolTip(tip);
     b->setCursor(Qt::PointingHandCursor);
     b->setAutoRaise(true);
     b->setFocusPolicy(Qt::NoFocus);
     b->setFixedSize(22, 22);
+    return b;
+}
+
+QToolButton *makeToolButton(Glyph g, const QString &tip, QWidget *parent)
+{
+    auto *b = makeToolButton(tip, parent);
+    b->setIcon(paintIcon(g));
+    b->setIconSize(QSize(16, 16));
     return b;
 }
 
@@ -48,6 +110,8 @@ PaneFrame::PaneFrame(Workspace *ws, Panel *panel, QWidget *parent)
     auto *box = new QVBoxLayout(this);
     box->setContentsMargins(0, 0, 0, 0);
     box->setSpacing(0);
+
+    if (auto *tp = dynamic_cast<TerminalPanel *>(panel)) m_terminal = tp->ghosttyWidget();
 
     m_tabBar = buildTabBar();
     box->addWidget(m_tabBar);
@@ -91,13 +155,7 @@ QWidget *PaneFrame::buildTabBar()
     row->setSpacing(2);
 
     // Left: close (X) button.
-    auto *closeLeft = new QToolButton(bar);
-    closeLeft->setText(QString::fromUtf8("×")); // ×
-    closeLeft->setToolTip(tr("Close pane"));
-    closeLeft->setAutoRaise(true);
-    closeLeft->setFocusPolicy(Qt::NoFocus);
-    closeLeft->setCursor(Qt::PointingHandCursor);
-    closeLeft->setFixedSize(22, 22);
+    auto *closeLeft = makeToolButton(Glyph::Close, tr("Close pane"), bar);
     connect(closeLeft, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->removePanel(m_panelId);
     });
@@ -117,17 +175,32 @@ QWidget *PaneFrame::buildTabBar()
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(2);
     bar = m_toolbar;
-    auto *font = makeToolButton("A", tr("Font"), bar);
-    // No font API on Workspace yet — placeholder. TODO: wire font sizing.
-    row->addWidget(font);
+    // Font size menu; terminal panes only (ghostty owns the font).
+    if (m_terminal) {
+        auto *font = makeToolButton(tr("Font size"), bar);
+        font->setText("A");
+        auto *menu = new QMenu(font);
+        const auto add = [this, menu](const QString &label, const char *action) {
+            menu->addAction(label, this, [this, action]() {
+                if (m_terminal) m_terminal->bindingAction(action);
+            });
+        };
+        add(tr("Bigger"), "increase_font_size:1");
+        add(tr("Smaller"), "decrease_font_size:1");
+        add(tr("Reset"), "reset_font_size");
+        font->setMenu(menu);
+        font->setPopupMode(QToolButton::InstantPopup);
+        font->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+        row->addWidget(font);
+    }
 
-    auto *terminal = makeToolButton(">_", tr("New terminal pane"), bar);
+    auto *terminal = makeToolButton(Glyph::Terminal, tr("New terminal pane"), bar);
     connect(terminal, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->addPane();
     });
     row->addWidget(terminal);
 
-    auto *globe = makeToolButton(QString::fromUtf8("\U0001F310"), tr("Open browser"), bar); // 🌐
+    auto *globe = makeToolButton(Glyph::Globe, tr("Open browser"), bar);
     connect(globe, &QToolButton::clicked, this, [this]() {
         if (!m_ws) return;
         auto *p = m_ws->createBrowserPanel(QUrl("https://duckduckgo.com"));
@@ -138,7 +211,7 @@ QWidget *PaneFrame::buildTabBar()
     });
     row->addWidget(globe);
 
-    auto *doc = makeToolButton(QString::fromUtf8("\U0001F4C4"), tr("Open markdown"), bar); // 📄
+    auto *doc = makeToolButton(Glyph::Doc, tr("Open markdown"), bar);
     connect(doc, &QToolButton::clicked, this, [this]() {
         if (!m_ws) return;
         QString path = QFileDialog::getOpenFileName(this, tr("Open Markdown File"),
@@ -152,25 +225,25 @@ QWidget *PaneFrame::buildTabBar()
     });
     row->addWidget(doc);
 
-    auto *splitRight = makeToolButton(QString::fromUtf8("│"), tr("Split right"), bar); // │
+    auto *splitRight = makeToolButton(Glyph::SplitRight, tr("Split right"), bar);
     connect(splitRight, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->splitPanel(m_panelId, PaneLayout::Direction::Horizontal);
     });
     row->addWidget(splitRight);
 
-    auto *splitDown = makeToolButton(QString::fromUtf8("─"), tr("Split down"), bar); // ─
+    auto *splitDown = makeToolButton(Glyph::SplitDown, tr("Split down"), bar);
     connect(splitDown, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->splitPanel(m_panelId, PaneLayout::Direction::Vertical);
     });
     row->addWidget(splitDown);
 
-    auto *add = makeToolButton("+", tr("New pane"), bar);
+    auto *add = makeToolButton(Glyph::Plus, tr("New pane"), bar);
     connect(add, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->addPane();
     });
     row->addWidget(add);
 
-    auto *closeRight = makeToolButton(QString::fromUtf8("×"), tr("Close pane"), bar); // ×
+    auto *closeRight = makeToolButton(Glyph::Close, tr("Close pane"), bar);
     connect(closeRight, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->removePanel(m_panelId);
     });

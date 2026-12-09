@@ -12,6 +12,7 @@ class QLabel;
 namespace c11 {
 
 class Workspace;
+class GhosttyWidget;
 
 // A per-pane chrome frame: a tab/title bar (close button, title, toolbar of
 // action buttons) and a chevron sub-row, sitting above the panel's own content
@@ -51,6 +52,7 @@ private:
     Workspace *m_ws = nullptr;
     QUuid m_panelId;
     QPointer<QWidget> m_content;    // panel->contentWidget(), reparented in
+    QPointer<GhosttyWidget> m_terminal; // null for browser/markdown panes
     QWidget *m_tabBar = nullptr;
     QWidget *m_toolbar = nullptr;   // action buttons; hidden when the pane is narrow
     QLabel *m_titleLabel = nullptr;

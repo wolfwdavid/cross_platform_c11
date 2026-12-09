@@ -49,6 +49,8 @@ public:
     // Submit the current line (Enter). Convenience over sendKey; sendText's paste
     // path does NOT execute a trailing newline, so use this to run a command.
     void sendEnter();
+    // Run a ghostty keybind action by name, e.g. "increase_font_size:1".
+    bool bindingAction(const char *action);
 
     // Surface info
     ghostty_surface_size_s surfaceSize() const;

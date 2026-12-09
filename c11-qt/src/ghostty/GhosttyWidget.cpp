@@ -251,6 +251,16 @@ void GhosttyWidget::sendEnter()
 #endif
 }
 
+bool GhosttyWidget::bindingAction(const char *action)
+{
+#ifndef C11_GHOSTTY_STUB
+    if (m_surface) return ghostty_surface_binding_action(m_surface, action, strlen(action));
+#else
+    Q_UNUSED(action);
+#endif
+    return false;
+}
+
 QString GhosttyWidget::readScreen(bool scrollback) const
 {
 #ifndef C11_GHOSTTY_STUB

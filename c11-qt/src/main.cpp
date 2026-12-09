@@ -1,5 +1,6 @@
 #include "app/C11Application.h"
 #include "ghostty/GhosttyRuntime.h"
+#include "i18n/TranslationManager.h"
 #include "ui/MainWindow.h"
 
 #include <QApplication>
@@ -16,6 +17,10 @@ int main(int argc, char *argv[])
     if (!app.initialize()) {
         return 1;
     }
+
+    // UI language: the system locale, or C11_LOCALE (ja, uk, ko, zh_Hans,
+    // zh_Hant, ru, en) to override it. Must run before any widget is built.
+    c11::TranslationManager::instance().setLocale(qEnvironmentVariable("C11_LOCALE"));
 
     c11::MainWindow mainWindow(app);
     mainWindow.show();
