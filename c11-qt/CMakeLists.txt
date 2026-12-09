@@ -99,6 +99,16 @@ set_target_properties(c11-app PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+# Translations: compile translations/c11_*.ts and embed them at :/translations,
+# where TranslationManager looks. Skipped when Qt's Linguist tools are absent.
+find_package(Qt6 QUIET COMPONENTS LinguistTools)
+if(Qt6LinguistTools_FOUND)
+    file(GLOB C11_TS_FILES CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/translations/c11_*.ts")
+    qt_add_translations(c11-app TS_FILES ${C11_TS_FILES}
+        RESOURCE_PREFIX "/translations")
+endif()
+
 # Stage a prebuilt libghostty DLL next to the executable so it loads at runtime.
 if(C11_GHOSTTY_RUNTIME_DLL AND EXISTS "${C11_GHOSTTY_RUNTIME_DLL}")
     add_custom_command(TARGET c11-app POST_BUILD
