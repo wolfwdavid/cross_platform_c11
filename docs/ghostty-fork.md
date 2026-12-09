@@ -124,6 +124,20 @@ The fork branch HEAD is now the section 7 c11 theme picker helper commit.
   - Adds `page_rows` to `FlattenedHighlight.Chunk` for reverse-search multi-chunk fixup.
   - Regression test added to `sliding_window.zig`.
 
+### 9) Shell command is copied, not borrowed (`wolfwdavid/ghostty`, `windows-build-fixes`)
+
+- Commit: `4fa703bed` (termio: copy the shell command instead of borrowing it)
+- Files:
+  - `src/termio/Exec.zig`
+- Summary:
+  - `execCommand` cloned `.direct` commands but appended a `.shell` command's slice as-is.
+    The embedded apprt points that slice at the embedder's buffer, which can be freed before
+    the IO thread spawns the process. On Windows (c11-qt) panes intermittently started with a
+    garbage command (`'i' is not recognized as an internal or external command`,
+    `error.InvalidWtf8`).
+  - The command is now duplicated into the subprocess arena.
+  - Not c11-specific: a candidate to offer upstream.
+
 ## Upstreamed fork changes
 
 ### cursor-click-to-move respects OSC 133 click-to-move
