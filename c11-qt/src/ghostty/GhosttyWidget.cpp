@@ -112,10 +112,13 @@ bool GhosttyWidget::createSurface(const QString &workingDirectory,
         surfConfig.working_directory = wdBytes.constData();
     }
 
-    QByteArray cmdBytes;
+    // ghostty does NOT copy a shell command: termio/Exec.zig keeps a borrowed
+    // pointer and reads it later on the IO thread (and again on re-exec). A local
+    // buffer here is freed first, so panes intermittently spawned garbage
+    // ("'i' is not recognized...", error.InvalidWtf8). Keep it for our lifetime.
     if (!command.isEmpty()) {
-        cmdBytes = command.toUtf8();
-        surfConfig.command = cmdBytes.constData();
+        m_commandBytes = command.toUtf8();
+        surfConfig.command = m_commandBytes.constData();
     }
 
     // Export env vars into the spawned shell. ghostty copies these during
@@ -372,6 +375,7 @@ void GhosttyWidget::focusInEvent(QFocusEvent *event)
 {
     QWidget::focusInEvent(event);
     setFocused(true);
+    emit focusReceived();
 }
 
 void GhosttyWidget::focusOutEvent(QFocusEvent *event)

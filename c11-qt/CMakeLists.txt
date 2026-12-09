@@ -51,6 +51,7 @@ set(C11_SOURCES
     src/ui/StatusBar.cpp
     src/workspace/PaneLayout.cpp
     src/workspace/PaneLayoutWidget.cpp
+    src/workspace/PaneFrame.cpp
     src/workspace/Workspace.cpp
     src/workspace/WorkspaceManager.cpp
     src/workspace/WorkspaceStackWidget.cpp

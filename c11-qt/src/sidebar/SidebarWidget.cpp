@@ -1,7 +1,11 @@
 #include "SidebarWidget.h"
 
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QPushButton>
+#include <QToolButton>
+#include <QLabel>
+#include <QFrame>
 
 namespace c11 {
 
@@ -9,7 +13,7 @@ SidebarWidget::SidebarWidget(WorkspaceManager &manager, QWidget *parent)
     : QWidget(parent)
     , m_manager(manager)
 {
-    setFixedWidth(200);
+    setFixedWidth(170);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -18,12 +22,15 @@ SidebarWidget::SidebarWidget(WorkspaceManager &manager, QWidget *parent)
     m_list = new QListWidget(this);
     m_list->setFrameShape(QFrame::NoFrame);
     m_list->setSelectionMode(QAbstractItemView::SingleSelection);
-    layout->addWidget(m_list);
+    layout->addWidget(m_list, 1);
 
     auto *addButton = new QPushButton("+", this);
-    addButton->setToolTip("New Workspace");
+    addButton->setToolTip(tr("New Workspace"));
     addButton->setFixedHeight(28);
     layout->addWidget(addButton);
+
+    // Bottom status area: notifications, workspace nav, update, dev-build label.
+    layout->addWidget(buildBottomArea());
 
     connect(addButton, &QPushButton::clicked, this, [this]() {
         m_manager.addWorkspace();
@@ -100,6 +107,80 @@ void SidebarWidget::updateItem(int index, Workspace *workspace)
     if (item) {
         item->setText(workspace->effectiveTitle());
     }
+}
+
+QWidget *SidebarWidget::buildBottomArea()
+{
+    auto *area = new QWidget(this);
+    area->setObjectName("sidebarBottom");
+    auto *col = new QVBoxLayout(area);
+    col->setContentsMargins(8, 6, 8, 8);
+    col->setSpacing(6);
+
+    // Divider above the bottom area.
+    auto *divider = new QFrame(area);
+    divider->setFrameShape(QFrame::HLine);
+    divider->setFrameShadow(QFrame::Plain);
+    col->addWidget(divider);
+
+    // Notifications list (self-hides until a notification arrives).
+    m_notifications = new NotificationsWidget(area);
+    col->addWidget(m_notifications);
+
+    // "Next Notification" affordance + cycle button.
+    auto *notifRow = new QHBoxLayout();
+    notifRow->setContentsMargins(0, 0, 0, 0);
+    notifRow->setSpacing(4);
+    auto *notifLabel = new QLabel(tr("Next Notification"), area);
+    notifRow->addWidget(notifLabel);
+    notifRow->addStretch(1);
+    auto *notifNext = new QToolButton(area);
+    notifNext->setText(QString::fromUtf8("›")); // ›
+    notifNext->setToolTip(tr("Next notification"));
+    notifNext->setAutoRaise(true);
+    notifNext->setFocusPolicy(Qt::NoFocus);
+    notifRow->addWidget(notifNext);
+    col->addLayout(notifRow);
+
+    // Workspace navigation arrows (previous / next).
+    auto *navRow = new QHBoxLayout();
+    navRow->setContentsMargins(0, 0, 0, 0);
+    navRow->setSpacing(4);
+    auto *up = new QToolButton(area);
+    up->setText(QString::fromUtf8("▲")); // ▲
+    up->setToolTip(tr("Previous workspace"));
+    up->setAutoRaise(true);
+    up->setFocusPolicy(Qt::NoFocus);
+    auto *down = new QToolButton(area);
+    down->setText(QString::fromUtf8("▼")); // ▼
+    down->setToolTip(tr("Next workspace"));
+    down->setAutoRaise(true);
+    down->setFocusPolicy(Qt::NoFocus);
+    navRow->addWidget(up);
+    navRow->addWidget(down);
+    navRow->addStretch(1);
+    col->addLayout(navRow);
+
+    connect(up, &QToolButton::clicked, this, [this]() {
+        m_manager.selectPreviousWorkspace();
+    });
+    connect(down, &QToolButton::clicked, this, [this]() {
+        m_manager.selectNextWorkspace();
+    });
+
+    // Update indicator (placeholder — auto-update isn't wired on Windows yet).
+    auto *updateLabel = new QLabel(tr("Update Available: 0"), area);
+    updateLabel->setObjectName("sidebarUpdate");
+    col->addWidget(updateLabel);
+
+    // Dev-build banner.
+    auto *devLabel = new QLabel(tr("THIS IS A DEV BUILD"), area);
+    devLabel->setObjectName("sidebarDevBuild");
+    devLabel->setStyleSheet("color: #e05555; font-weight: 600;");
+    devLabel->setAlignment(Qt::AlignHCenter);
+    col->addWidget(devLabel);
+
+    return area;
 }
 
 } // namespace c11

@@ -71,6 +71,24 @@ MainWindow::MainWindow(C11Application &app, QWidget *parent)
 
     setCentralWidget(centralWidget);
 
+    // Window title follows the selected workspace's name (mirrors macOS, where
+    // the title bar shows the current workspace). Falls back to "c11".
+    auto updateTitle = [this]() {
+        auto *ws = m_workspaceManager->selectedWorkspace();
+        setWindowTitle(ws ? ws->effectiveTitle() : QStringLiteral("c11"));
+    };
+    auto bindWorkspaceTitle = [this, updateTitle](Workspace *ws) {
+        connect(ws, &Workspace::titleChanged, this, [this, ws, updateTitle](const QString &) {
+            if (m_workspaceManager->selectedWorkspaceId() == ws->id()) updateTitle();
+        });
+    };
+    for (auto *ws : m_workspaceManager->workspaces()) bindWorkspaceTitle(ws);
+    connect(m_workspaceManager, &WorkspaceManager::workspaceAdded, this,
+            [bindWorkspaceTitle](Workspace *ws, int) { bindWorkspaceTitle(ws); });
+    connect(m_workspaceManager, &WorkspaceManager::selectedWorkspaceChanged, this,
+            [updateTitle](const QUuid &) { updateTitle(); });
+    updateTitle();
+
     // Wire find overlay
     connect(m_findOverlay, &FindOverlay::searchRequested, this, [this](const QString &text) {
         auto *ws = m_workspaceManager->selectedWorkspace();
