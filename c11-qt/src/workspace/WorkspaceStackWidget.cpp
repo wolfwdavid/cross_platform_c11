@@ -1,5 +1,7 @@
 #include "WorkspaceStackWidget.h"
 
+#include "panel/Panel.h"
+
 namespace c11 {
 
 WorkspaceStackWidget::WorkspaceStackWidget(WorkspaceManager &manager, QWidget *parent)
@@ -24,12 +26,11 @@ void WorkspaceStackWidget::onWorkspaceAdded(Workspace *workspace, int index)
 {
     Q_UNUSED(index);
 
-    auto resolver = [workspace](const QUuid &panelId) -> QWidget * {
-        auto *panel = workspace->panel(panelId);
-        return panel ? panel->contentWidget() : nullptr;
+    PaneLayoutWidget::PanelResolver resolver = [workspace](const QUuid &panelId) {
+        return workspace->panel(panelId);
     };
 
-    auto *layoutWidget = new PaneLayoutWidget(resolver, this);
+    auto *layoutWidget = new PaneLayoutWidget(workspace, resolver, this);
     m_layoutWidgets.insert(workspace->id(), layoutWidget);
     addWidget(layoutWidget);
 

@@ -372,6 +372,7 @@ void GhosttyWidget::focusInEvent(QFocusEvent *event)
 {
     QWidget::focusInEvent(event);
     setFocused(true);
+    emit focusReceived();
 }
 
 void GhosttyWidget::focusOutEvent(QFocusEvent *event)

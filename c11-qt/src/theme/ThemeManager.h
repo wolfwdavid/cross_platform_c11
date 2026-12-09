@@ -19,6 +19,7 @@ struct C11Theme {
     QColor tabBarBackground;
     QColor tabBarText;
     QColor tabBarActiveBackground;
+    QColor accentColor;        // focused-pane accent (orange/amber)
     QColor dividerColor;
     QColor statusBarBackground;
     QColor statusBarText;

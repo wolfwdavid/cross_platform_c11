@@ -63,6 +63,9 @@ signals:
     void surfaceCreated();
     void surfaceDestroyed();
     void titleChanged(const QString &title);
+    // Emitted when this surface gains keyboard focus (cold path — not typing).
+    // Used by the pane frame to move workspace focus / accent on click.
+    void focusReceived();
 
 protected:
     void showEvent(QShowEvent *event) override;

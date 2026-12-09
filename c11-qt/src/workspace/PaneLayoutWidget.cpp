@@ -1,20 +1,44 @@
 #include "PaneLayoutWidget.h"
 
+#include "PaneFrame.h"
+#include "Workspace.h"
+
 #include <QVBoxLayout>
 #include <QSplitter>
 
 namespace c11 {
 
-PaneLayoutWidget::PaneLayoutWidget(PanelResolver resolver, QWidget *parent)
+PaneLayoutWidget::PaneLayoutWidget(Workspace *workspace, PanelResolver resolver, QWidget *parent)
     : QWidget(parent)
+    , m_workspace(workspace)
     , m_resolver(std::move(resolver))
 {
     auto *box = new QVBoxLayout(this);
     box->setContentsMargins(0, 0, 0, 0);
     box->setSpacing(0);
+
+    if (m_workspace) {
+        connect(m_workspace, &Workspace::focusedPanelChanged,
+                this, &PaneLayoutWidget::syncActiveFrame);
+        connect(m_workspace, &Workspace::panelRemoved,
+                this, &PaneLayoutWidget::destroyFrame);
+    }
 }
 
-PaneLayoutWidget::~PaneLayoutWidget() = default;
+PaneLayoutWidget::~PaneLayoutWidget()
+{
+    // Drop the splitter scaffolding first (detaches frames to nullptr), then
+    // release each frame's hosted content (owned by its Panel) and delete the
+    // frames we own. Never free a live panel widget here.
+    clear();
+    for (auto *frame : m_frames) {
+        if (frame) {
+            frame->takeContent();
+            delete frame;
+        }
+    }
+    m_frames.clear();
+}
 
 void PaneLayoutWidget::setLayout(const PaneLayout &layout)
 {
@@ -23,14 +47,17 @@ void PaneLayoutWidget::setLayout(const PaneLayout &layout)
     if (m_rootWidget) {
         static_cast<QVBoxLayout *>(this->layout())->addWidget(m_rootWidget);
     }
+    if (m_workspace) {
+        syncActiveFrame(m_workspace->focusedPanelId());
+    }
 }
 
 void PaneLayoutWidget::clear()
 {
     if (m_rootWidget) {
-        // Detach all panel content widgets (leaves) so they aren't deleted with
-        // the splitter scaffolding. Panel widgets are owned by their Panels and
-        // must survive a layout rebuild (e.g. a split reuses the existing pane).
+        // Detach all leaf widgets (PaneFrames) so they aren't deleted with the
+        // splitter scaffolding. Frames are owned by m_frames and must survive a
+        // layout rebuild (e.g. a split reuses the existing panes).
         auto detachAll = [](QWidget *w, auto &self) -> void {
             if (auto *splitter = qobject_cast<QSplitter *>(w)) {
                 for (int i = splitter->count() - 1; i >= 0; --i) {
@@ -43,9 +70,8 @@ void PaneLayoutWidget::clear()
         detachAll(m_rootWidget, detachAll);
 
         // Only delete the splitter tree. When the root is a single pane,
-        // m_rootWidget IS a panel's content widget — deleting it here would
-        // destroy the live pane (and its terminal surface) out from under its
-        // owning Panel. detachAll already reparented leaves out of the tree.
+        // m_rootWidget IS a PaneFrame — deleting it here would destroy a live
+        // pane. detachAll already reparented leaves out of the tree.
         if (qobject_cast<QSplitter *>(m_rootWidget)) {
             delete m_rootWidget;
         }
@@ -56,8 +82,7 @@ void PaneLayoutWidget::clear()
 QWidget *PaneLayoutWidget::buildWidget(const PaneLayout &node)
 {
     if (node.isLeaf()) {
-        auto *widget = m_resolver(node.leaf().panelId);
-        return widget; // may be nullptr if panel not found
+        return frameFor(node.leaf().panelId); // may be nullptr if panel not found
     }
 
     const auto &s = node.split();
@@ -84,6 +109,36 @@ QWidget *PaneLayoutWidget::buildWidget(const PaneLayout &node)
     }
 
     return splitter;
+}
+
+PaneFrame *PaneLayoutWidget::frameFor(const QUuid &panelId)
+{
+    if (auto *existing = m_frames.value(panelId)) {
+        return existing;
+    }
+    Panel *panel = m_resolver ? m_resolver(panelId) : nullptr;
+    if (!panel) return nullptr;
+
+    auto *frame = new PaneFrame(m_workspace, panel, this);
+    m_frames.insert(panelId, frame);
+    return frame;
+}
+
+void PaneLayoutWidget::destroyFrame(const QUuid &panelId)
+{
+    auto *frame = m_frames.take(panelId);
+    if (!frame) return;
+    // Release the hosted content (owned by the Panel, which is deleted by the
+    // workspace right after panelRemoved) before deleting the frame.
+    frame->takeContent();
+    delete frame;
+}
+
+void PaneLayoutWidget::syncActiveFrame(const QUuid &focusedId)
+{
+    for (auto it = m_frames.constBegin(); it != m_frames.constEnd(); ++it) {
+        if (it.value()) it.value()->setActive(it.key() == focusedId);
+    }
 }
 
 } // namespace c11

@@ -175,6 +175,7 @@ C11Theme ThemeManager::parseTomlTheme(const QString &filePath) const
         else if (fullKey == "tab-bar.background") theme.tabBarBackground = parseColor(value);
         else if (fullKey == "tab-bar.text") theme.tabBarText = parseColor(value);
         else if (fullKey == "tab-bar.active-background") theme.tabBarActiveBackground = parseColor(value);
+        else if (fullKey == "accent.color") theme.accentColor = parseColor(value);
         else if (fullKey == "divider.color") theme.dividerColor = parseColor(value);
         else if (fullKey == "status-bar.background") theme.statusBarBackground = parseColor(value);
         else if (fullKey == "status-bar.text") theme.statusBarText = parseColor(value);
@@ -207,6 +208,17 @@ QString ThemeManager::generateStylesheet(const C11Theme &theme) const
     if (theme.statusBarText.isValid()) {
         css += QString("#statusBar QLabel { color: %1; }\n")
                    .arg(theme.statusBarText.name(QColor::HexArgb));
+    }
+
+    // Per-pane chrome (tab bar + chevron row). Background follows the tab-bar
+    // color; the focused-pane accent is applied per-frame by PaneFrame.
+    if (theme.tabBarBackground.isValid()) {
+        const QString bg = theme.tabBarBackground.name(QColor::HexArgb);
+        css += QString("#paneTabBar, #paneChevronRow { background-color: %1; }\n").arg(bg);
+    }
+    if (theme.tabBarText.isValid()) {
+        css += QString("#paneTabBar QToolButton { color: %1; border: none; }\n")
+                   .arg(theme.tabBarText.name(QColor::HexArgb));
     }
 
     return css;
