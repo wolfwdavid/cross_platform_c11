@@ -23,15 +23,8 @@ name: Mailbox parity
 # justify rebuilding the ffmpeg + TCC harness on every push.
 
 on:
-  push:
-    paths:
-      - "tests_v2/test_mailbox_parity.py"
-      - "Sources/Mailbox/**"
-      - "CLI/c11.swift"
-      - "spec/**"
-      - "c11Tests/Mailbox*.swift"
-      - "c11Tests/StdinHandler*.swift"
-      - ".github/workflows/mailbox-parity.yml"
+  # PR-only on this fork: the xcodebuild job uses a macOS runner (10x
+  # free-minute multiplier); changes land via PRs, so push runs are redundant.
   pull_request:
     paths:
       - "tests_v2/test_mailbox_parity.py"
@@ -41,6 +34,7 @@ on:
       - "c11Tests/Mailbox*.swift"
       - "c11Tests/StdinHandler*.swift"
       - ".github/workflows/mailbox-parity.yml"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -65,7 +59,7 @@ jobs:
   mailbox-unit:
     # Fork-PR guard: paid runner only for repo-owned refs.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15-xlarge
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout

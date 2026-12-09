@@ -1,20 +1,15 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'notes/**'
-      - 'Resources/Localizable.xcstrings'
+  # PR-only on this fork: macOS runners burn 10x free minutes, so pushes
+  # to main (which land via reviewed PRs anyway) don't re-run the suite.
   pull_request:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
       - 'notes/**'
       - 'Resources/Localizable.xcstrings'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -91,7 +86,7 @@ jobs:
     # tests as they land. Heavy regression suites (typing-lag, UI resolution)
     # can be reinstated in nightly.yml if needed.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15-xlarge
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - name: Checkout
