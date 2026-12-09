@@ -83,6 +83,9 @@ QWidget *PaneFrame::buildTabBar()
     auto *bar = new QWidget(this);
     bar->setObjectName("paneTabBar");
     bar->setFixedHeight(28);
+    // Ignored: the chrome must not set a minimum pane width. Otherwise many
+    // side-by-side panes force the window wider than the screen; clip instead.
+    bar->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(6, 0, 6, 0);
     row->setSpacing(2);
@@ -106,12 +109,19 @@ QWidget *PaneFrame::buildTabBar()
     row->addWidget(m_titleLabel);
     row->addStretch(1);
 
-    // Right: toolbar of actions.
+    // Right: toolbar of actions, grouped so a narrow pane can hide them whole
+    // (see resizeEvent) instead of squashing them on top of each other.
+    m_toolbar = new QWidget(bar);
+    row->addWidget(m_toolbar);
+    row = new QHBoxLayout(m_toolbar);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(2);
+    bar = m_toolbar;
     auto *font = makeToolButton("A", tr("Font"), bar);
     // No font API on Workspace yet — placeholder. TODO: wire font sizing.
     row->addWidget(font);
 
-    auto *terminal = makeToolButton(QString::fromUtf8("⌫"), tr("New terminal pane"), bar);
+    auto *terminal = makeToolButton(">_", tr("New terminal pane"), bar);
     connect(terminal, &QToolButton::clicked, this, [this]() {
         if (m_ws) m_ws->addPane();
     });
@@ -166,7 +176,7 @@ QWidget *PaneFrame::buildTabBar()
     });
     row->addWidget(closeRight);
 
-    return bar;
+    return bar->parentWidget();
 }
 
 QWidget *PaneFrame::buildChevronRow()
@@ -174,6 +184,7 @@ QWidget *PaneFrame::buildChevronRow()
     auto *rowW = new QWidget(this);
     rowW->setObjectName("paneChevronRow");
     rowW->setFixedHeight(22);
+    rowW->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     auto *row = new QHBoxLayout(rowW);
     row->setContentsMargins(8, 0, 8, 0);
     row->setSpacing(6);
@@ -220,6 +231,13 @@ QWidget *PaneFrame::takeContent()
         m_content = nullptr;
     }
     return c;
+}
+
+void PaneFrame::resizeEvent(QResizeEvent *event)
+{
+    // 8 buttons + close + a few title characters need roughly this much.
+    if (m_toolbar) m_toolbar->setVisible(width() >= 300);
+    QWidget::resizeEvent(event);
 }
 
 void PaneFrame::mousePressEvent(QMouseEvent *event)

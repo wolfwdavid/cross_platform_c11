@@ -41,6 +41,7 @@ public:
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     void setTitle(const QString &title);
@@ -51,6 +52,7 @@ private:
     QUuid m_panelId;
     QPointer<QWidget> m_content;    // panel->contentWidget(), reparented in
     QWidget *m_tabBar = nullptr;
+    QWidget *m_toolbar = nullptr;   // action buttons; hidden when the pane is narrow
     QLabel *m_titleLabel = nullptr;
     QLabel *m_chevronLabel = nullptr;
     QString m_title;
