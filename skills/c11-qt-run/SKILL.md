@@ -106,6 +106,14 @@ the editor) covers the c11 window you'll screenshot *that*. The script calls
 process — if your capture shows the wrong app, click the c11 window once and retry, or
 minimize the occluder.
 
+**Don't steal the operator's focus:** append `-NoFocus` to capture with `PrintWindow`
+instead. It neither raises the window nor takes focus, and it ignores windows on top, so
+it is the right mode while the operator is working in another window. Terminal (OpenGL)
+panes come back blank in that mode; chrome, menus, browser and markdown panes are fine.
+
+**UI language:** set `C11_LOCALE` (`ja`, `uk`, `ko`, `zh_Hans`, `zh_Hant`, `ru`, `en`)
+before launching to override the system locale, e.g. to check a translation.
+
 **GL-capture caveat (important):** GDI `CopyFromScreen` does **not** reliably capture the
 **OpenGL**-rendered terminal surface (ghostty draws via WGL). A pane that is fully
 visible to the user can come back **blank/black** in the screenshot — the screenshot is
