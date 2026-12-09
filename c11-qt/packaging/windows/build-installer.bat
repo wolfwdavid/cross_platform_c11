@@ -61,6 +61,8 @@ if defined QT_BIN if exist "%QT_BIN%opengl32sw.dll" copy "%QT_BIN%opengl32sw.dll
 
 REM libghostty runtime (only present when built with -DC11_BUILD_GHOSTTY=ON as a DLL).
 if exist "%BUILD_DIR%\ghostty.dll" copy "%BUILD_DIR%\ghostty.dll" "%DEPLOY_DIR%\" >nul
+REM The Ninja build drops it next to the app in bin\.
+if exist "%BUILD_DIR%in\ghostty.dll" copy "%BUILD_DIR%in\ghostty.dll" "%DEPLOY_DIR%\" >nul
 
 REM Build the NSIS installer.
 copy "%SCRIPT_DIR%\installer.nsi" "%DEPLOY_DIR%\" >nul

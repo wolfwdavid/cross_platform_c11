@@ -18,10 +18,15 @@ public class C11Cap {
   [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int n);
   [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   public delegate bool EnumWindowsProc(IntPtr h, IntPtr l);
   public struct RECT { public int Left, Top, Right, Bottom; }
 }
 "@
+
+# Without this, GetWindowRect returns scaled coordinates on a >100% display and the
+# capture is a cropped top-left corner of the window.
+[C11Cap]::SetProcessDPIAware() | Out-Null
 
 $proc = Get-Process c11 -ErrorAction SilentlyContinue | Sort-Object StartTime | Select-Object -First 1
 if (-not $proc) { Write-Error "c11.exe is not running"; exit 1 }
