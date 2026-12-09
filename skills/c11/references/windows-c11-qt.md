@@ -31,6 +31,7 @@ read, and self-locate in a c11-qt pane. Remaining gaps are Tier 2/3 (see below).
 | Workspaces | `list-workspaces`, `current-workspace`, `new-workspace`, `close-workspace`, `select-workspace`, `next-workspace`, `prev-workspace` | `new-workspace --title`; `select-workspace <n>` or `<id>` (positional) |
 | Panes | `new-pane`, `new-split`, `close-surface`, `list-surfaces`, `list-panes` | `new-pane` is **terminal-only** (`--cwd`); `new-split <dir>` / `--direction` (+`--cwd`) |
 | Browser | `open-browser` (positional URL or `--url`) | Qt WebEngine; renders real pages |
+| Markdown | `open-markdown <path>` (or `--path`) | Opens the file in a new pane split off the focused one. Relative paths resolve against the caller's directory. A missing file returns `error: not_found` and creates no pane. Raw HTML inside the markdown is shown as text, not rendered. |
 | Drive | `send` | `send [--surface <uuid>] "text"` types into a terminal surface **and** presses Return; `--no-submit` types without Return; `--text "…"` explicit. No `--surface` → the focused pane. Target by **UUID** (from `list-surfaces`/`tree`), not `surface:N`. |
 | Drive | `send-key` | `send-key [--surface <uuid>] <chord>` sends a key chord: `enter`, `ctrl+c`, `shift+tab`, `alt+f4`, arrows (`up`/`down`/`left`/`right`), `escape`, `tab`, `f1`–`f12`, letters/digits. Case-insensitive; `+`-separated; modifiers `ctrl`/`alt`/`shift`/`super`. |
 | Read | `read-screen` | `read-screen [--surface <uuid>] [--lines N] [--scrollback]` returns a terminal's rendered text (visible viewport by default; `--lines N` keeps the last N; `--scrollback` includes history). Prints the text directly. |
@@ -61,8 +62,8 @@ Documented elsewhere in this skill, **not implemented** in c11-qt:
   `default-agent`, `rename-tab`. Use the raw `surface.set_metadata` method instead.
 - **Tier 3 — comms / sidebar / layout:** `mailbox`, `conversation`, `resize-pane`,
   `trigger-flash` / `cancel-flash`, `get-titlebar-state`, `list-status`, `list-snapshots`,
-  workspace `--layout` blueprints, `--no-focus`, `--pane` targeting, and the `markdown`
-  CLI (markdown is UI-only on Windows: File → Open Markdown / Ctrl+Shift+M).
+  workspace `--layout` blueprints, `--no-focus`, `--pane` targeting, and the macOS `markdown`
+  CLI (on Windows use `open-markdown <path>`, or File → Open Markdown / Ctrl+Shift+M).
 
 Model note for Windows: one surface per pane (no surfaces-as-tabs), so anything in the
 main skill that distinguishes panes from in-pane tabs doesn't apply yet.

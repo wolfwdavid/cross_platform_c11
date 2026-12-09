@@ -5,6 +5,7 @@
 #include "panel/BrowserPanel.h"
 #include "panel/MarkdownPanel.h"
 
+#include <QFileInfo>
 #include <QJsonArray>
 
 namespace c11 {
@@ -58,6 +59,7 @@ void SocketCommandRouter::registerCommands()
     m_v2Methods["surface.read_screen"] = [this](auto &p) { return v2SurfaceReadScreen(p); };
     m_v2Methods["pane.list"]           = [this](auto &p) { return v2PaneList(p); };
     m_v2Methods["browser.open_split"]  = [this](auto &p) { return v2BrowserOpen(p); };
+    m_v2Methods["markdown.open"]       = [this](auto &p) { return v2MarkdownOpen(p); };
     m_v2Methods["theme.list"]              = [this](auto &p) { return v2ThemeList(p); };
     m_v2Methods["theme.get"]               = [this](auto &p) { return v2ThemeGet(p); };
     m_v2Methods["theme.set_active"]        = [this](auto &p) { return v2ThemeSetActive(p); };
@@ -595,6 +597,30 @@ QJsonValue SocketCommandRouter::v2BrowserOpen(const QJsonObject &params)
     if (ws->layout() && !ws->focusedPanelId().isNull()) {
         ws->layout()->splitLeaf(ws->focusedPanelId(), panel->id(),
                                  PaneLayout::Direction::Horizontal);
+    }
+    ws->setFocusedPanelId(panel->id());
+    emit ws->layoutChanged();
+    return panelToJson(panel);
+}
+
+// Open a markdown file in a new pane split off the focused one.
+QJsonValue SocketCommandRouter::v2MarkdownOpen(const QJsonObject &params)
+{
+    auto *ws = m_manager.selectedWorkspace();
+    if (!ws) return QJsonValue();
+    const QString path = params.value("path").toString();
+    if (path.isEmpty()) {
+        return QJsonObject{{"error", "missing_path"},
+                           {"message", "markdown.open requires a path"}};
+    }
+    if (!QFileInfo(path).isFile()) {
+        return QJsonObject{{"error", "not_found"},
+                           {"message", "No such file: " + path}};
+    }
+    const QUuid anchor = ws->focusedPanelId();
+    auto *panel = ws->createMarkdownPanel(path);
+    if (ws->layout() && !anchor.isNull()) {
+        ws->layout()->splitLeaf(anchor, panel->id(), PaneLayout::Direction::Horizontal);
     }
     ws->setFocusedPanelId(panel->id());
     emit ws->layoutChanged();

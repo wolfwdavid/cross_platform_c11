@@ -68,6 +68,10 @@ if(APPLE)
     )
 endif()
 
+if(WIN32)
+    list(APPEND C11_SOURCES packaging/windows/c11.rc) # exe + window icon
+endif()
+
 add_executable(c11-app ${C11_SOURCES})
 
 target_include_directories(c11-app PRIVATE

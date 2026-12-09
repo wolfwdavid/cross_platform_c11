@@ -104,6 +104,7 @@ int main(int argc, char *argv[])
                 << "  read-screen          Read a surface's text (--surface ID, --lines N, --scrollback)\n"
                 << "  identify             Show the calling surface's refs (from C11_SURFACE_ID)\n"
                 << "  open-browser         Open browser panel\n"
+                << "  open-markdown        Open a markdown file in a new pane\n"
                 << "  capabilities         Show capabilities (V2)\n"
                 << "\nOptions:\n"
                 << "  --socket=PATH        Socket path (default: auto-detect)\n"
@@ -313,6 +314,7 @@ int main(int argc, char *argv[])
         {"close-surface",     "surface.close"},
         {"list-panes",        "pane.list"},
         {"open-browser",      "browser.open_split"},
+        {"open-markdown",     "markdown.open"},
     };
 
     // V1 alias map
@@ -374,6 +376,7 @@ int main(int argc, char *argv[])
             } else {
                 static const QMap<QString, QString> firstPositional = {
                     {"open-browser",    "url"},
+                    {"open-markdown",   "path"},
                     {"new-split",       "direction"},
                     {"new-workspace",   "title"},
                     {"new-pane",        "cwd"},
@@ -383,6 +386,11 @@ int main(int argc, char *argv[])
                 const QString key = firstPositional.value(command);
                 if (!key.isEmpty() && !params.contains(key)) setParam(key, first);
             }
+        }
+
+        // The app's working directory is not the caller's; send an absolute path.
+        if (command == "open-markdown" && params.contains("path")) {
+            params["path"] = QDir::current().absoluteFilePath(params["path"].toString());
         }
 
         QString request = buildV2Request(method, params);

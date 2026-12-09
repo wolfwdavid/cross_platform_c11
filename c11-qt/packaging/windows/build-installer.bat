@@ -10,7 +10,7 @@ setlocal enabledelayedexpansion
 
 set SCRIPT_DIR=%~dp0
 set REPO_ROOT=%SCRIPT_DIR%..\..
-set BUILD_DIR=%1
+set "BUILD_DIR=%~1"
 if "%BUILD_DIR%"=="" set BUILD_DIR=%REPO_ROOT%\build-win
 
 echo === Building c11 for Windows ===
@@ -61,13 +61,21 @@ if defined QT_BIN if exist "%QT_BIN%opengl32sw.dll" copy "%QT_BIN%opengl32sw.dll
 
 REM libghostty runtime (only present when built with -DC11_BUILD_GHOSTTY=ON as a DLL).
 if exist "%BUILD_DIR%\ghostty.dll" copy "%BUILD_DIR%\ghostty.dll" "%DEPLOY_DIR%\" >nul
-REM The Ninja build drops it next to the app in bin\.
-if exist "%BUILD_DIR%in\ghostty.dll" copy "%BUILD_DIR%in\ghostty.dll" "%DEPLOY_DIR%\" >nul
+REM The Ninja build drops it next to the app in bin\; that copy is the current one.
+if exist "%BUILD_DIR%\bin\ghostty.dll" copy /Y "%BUILD_DIR%\bin\ghostty.dll" "%DEPLOY_DIR%\" >nul
 
 REM Build the NSIS installer.
 copy "%SCRIPT_DIR%\installer.nsi" "%DEPLOY_DIR%\" >nul
-if exist "%PROGRAMFILES(X86)%\NSIS\makensis.exe" (
-    "%PROGRAMFILES(X86)%\NSIS\makensis.exe" "%DEPLOY_DIR%\installer.nsi"
+copy "%SCRIPT_DIR%\c11.ico" "%DEPLOY_DIR%\" >nul
+copy "%REPO_ROOT%\..\LICENSE" "%DEPLOY_DIR%\LICENSE" >nul
+REM makensis: standard install dir, else NSIS_DIR, else PATH (portable zip).
+set MAKENSIS=
+if exist "%PROGRAMFILES(X86)%\NSIS\makensis.exe" set "MAKENSIS=%PROGRAMFILES(X86)%\NSIS\makensis.exe"
+if not defined MAKENSIS if exist "%NSIS_DIR%\makensis.exe" set "MAKENSIS=%NSIS_DIR%\makensis.exe"
+if not defined MAKENSIS for %%M in (makensis.exe) do if not "%%~$PATH:M"=="" set "MAKENSIS=%%~$PATH:M"
+if defined MAKENSIS (
+    "%MAKENSIS%" "%DEPLOY_DIR%\installer.nsi"
+    if errorlevel 1 goto :error
     echo === Installer created in %DEPLOY_DIR% ===
 ) else (
     echo NSIS not found. Deploy directory ready at %DEPLOY_DIR%

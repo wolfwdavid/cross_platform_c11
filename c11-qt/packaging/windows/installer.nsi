@@ -25,7 +25,7 @@ VIAddVersionKey "LegalCopyright" "Stage 11"
 
 ; Pages
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "..\..\LICENSE"
+!insertmacro MUI_PAGE_LICENSE "LICENSE"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -41,23 +41,12 @@ Section "c11 (required)" SecMain
 
     SetOutPath "$INSTDIR"
 
-    ; Main application
-    File "c11.exe"
+    ; Everything windeployqt staged: app, CLI, Qt runtime, WebEngine, ghostty.
+    ; A hand-kept list drifts (it missed qml\, iconengines\, ...).
+    File /r /x "installer.nsi" /x "c11-setup.exe" /x "c11.ico" "*.*"
 
-    ; CLI tool
-    File "c11-cli.exe"
-
-    ; Qt runtime DLLs (deployed by windeployqt)
-    File /r "platforms\*.*"
-    File /r "styles\*.*"
-    File /r "imageformats\*.*"
-    File /r "tls\*.*"
-    File "*.dll"
-
-    ; Qt WebEngine
-    File /r "QtWebEngineProcess.exe"
-    File /r "resources\*.*"
-    File /r "translations\*.*"
+    ; MSVC runtime. No-op when already present.
+    ExecWait '"$INSTDIR\vc_redist.x64.exe" /install /quiet /norestart'
 
     ; Write registry keys
     WriteRegStr HKLM "Software\Stage11\c11" "InstallDir" "$INSTDIR"

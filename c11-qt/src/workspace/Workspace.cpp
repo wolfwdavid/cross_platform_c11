@@ -194,6 +194,9 @@ void Workspace::setFocusedPanelId(const QUuid &id)
         m_focusedPanelId = id;
         if (auto *p = m_panels.value(id)) {
             p->focus();
+            // The title mirrors the focused pane; without this it kept the
+            // previously focused (possibly closed) pane's title.
+            setTitle(p->displayTitle());
         }
         emit focusedPanelChanged(id);
     }

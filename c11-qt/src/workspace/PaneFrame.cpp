@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QToolButton>
+#include <QMenu>
 #include <QPushButton>
 #include <QMouseEvent>
 #include <QFileDialog>
@@ -48,6 +49,8 @@ PaneFrame::PaneFrame(Workspace *ws, Panel *panel, QWidget *parent)
     auto *box = new QVBoxLayout(this);
     box->setContentsMargins(0, 0, 0, 0);
     box->setSpacing(0);
+
+    if (auto *tp = dynamic_cast<TerminalPanel *>(panel)) m_terminal = tp->ghosttyWidget();
 
     m_tabBar = buildTabBar();
     box->addWidget(m_tabBar);
@@ -117,9 +120,23 @@ QWidget *PaneFrame::buildTabBar()
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(2);
     bar = m_toolbar;
-    auto *font = makeToolButton("A", tr("Font"), bar);
-    // No font API on Workspace yet — placeholder. TODO: wire font sizing.
-    row->addWidget(font);
+    // Font size menu; terminal panes only (ghostty owns the font).
+    if (m_terminal) {
+        auto *font = makeToolButton("A", tr("Font size"), bar);
+        auto *menu = new QMenu(font);
+        const auto add = [this, menu](const QString &label, const char *action) {
+            menu->addAction(label, this, [this, action]() {
+                if (m_terminal) m_terminal->bindingAction(action);
+            });
+        };
+        add(tr("Bigger"), "increase_font_size:1");
+        add(tr("Smaller"), "decrease_font_size:1");
+        add(tr("Reset"), "reset_font_size");
+        font->setMenu(menu);
+        font->setPopupMode(QToolButton::InstantPopup);
+        font->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+        row->addWidget(font);
+    }
 
     auto *terminal = makeToolButton(">_", tr("New terminal pane"), bar);
     connect(terminal, &QToolButton::clicked, this, [this]() {
